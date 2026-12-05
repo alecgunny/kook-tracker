@@ -47,6 +47,8 @@
             "12h",
             "1h"
         ],
-        "lexus-pipe-masters": []
+        "lexus-pipe-masters": [
+            "3d"
+        ]
     }
 }
