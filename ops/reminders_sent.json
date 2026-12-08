@@ -50,7 +50,8 @@
         "lexus-pipe-masters": [
             "3d",
             "1d",
-            "12h"
+            "12h",
+            "1h"
         ]
     }
 }
