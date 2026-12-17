@@ -50,7 +50,7 @@
             {% for team in teams %}
                 <div class="sb-cell" style="--team: {{ team.color }}">
                     <span class="sb-name">{{ team.name }}</span>
-                    <span class="sb-pts"><b>{{ team.score }}</b> / {{ team.possible }}</span>
+                    <span class="sb-pts"><b>{{ team.score|points }}</b> / {{ team.possible|points }}</span>
                 </div>
             {% endfor %}
         </div>
@@ -82,13 +82,13 @@
                 <div class="team-head">
                     <span class="team-rank">{{ loop.index }}</span>
                     <span class="team-name">{{ team.name }}</span>
-                    <span class="team-pts">{{ team.score }}</span>
+                    <span class="team-pts">{{ team.score|points }}</span>
                 </div>
                 <ul class="roster">
                     {% for athlete in team.athletes %}
                         <li>
                             <span class="r-name">{{ athlete.name }}</span>
-                            <span class="r-score">{{ athlete.score }}</span>
+                            <span class="r-score">{{ athlete.score|points }}</span>
                         </li>
                     {% endfor %}
                 </ul>
@@ -97,8 +97,8 @@
                         <span style="width: {{ (team.score / team.possible * 100) if team.possible else 0 }}%"></span>
                     </div>
                     <div class="foot-nums">
-                        <span>scored {{ team.score }}</span>
-                        <span>possible {{ team.possible }}</span>
+                        <span>scored {{ team.score|points }}</span>
+                        <span>possible {{ team.possible|points }}</span>
                     </div>
                 </div>
             </div>

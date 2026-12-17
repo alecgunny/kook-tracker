@@ -37,7 +37,7 @@
                                           title="{{ pick.medal|replace('-half', ' (tie)')|capitalize }}">{{ '1' if 'gold' in pick.medal else '2' }}</span>
                                 {% endif %}
                                 <span class="cell-name">{{ pick.name }}</span>
-                                <span class="cell-score">{{ pick.score }}</span>
+                                <span class="cell-score">{{ pick.score|points }}</span>
                             </td>
                         {% endfor %}
                     </tr>
@@ -48,7 +48,7 @@
                 <tr class="totals-row">
                     <th>Total</th>
                     {% for total in totals %}
-                        <td class="total-cell">{{ total }}</td>
+                        <td class="total-cell">{{ total|points }}</td>
                     {% endfor %}
                 </tr>
                 <tr class="medals-row">

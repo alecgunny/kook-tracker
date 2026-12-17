@@ -203,6 +203,16 @@ def season(year: int) -> str:
     )
 
 
+@app.template_filter("points")
+def _format_points(value):
+    """Show points as whole numbers unless they have a fraction (e.g. 7117.5)."""
+    if not isinstance(value, (int, float)):
+        return value
+    if float(value).is_integer():
+        return int(value)
+    return round(value, 1)
+
+
 def _initialize(name):
     names = name.split()
     return names[0][0] + ". " + names[-1]
