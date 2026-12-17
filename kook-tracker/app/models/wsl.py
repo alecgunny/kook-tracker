@@ -252,9 +252,10 @@ class Event(mixins.Updatable, db.Model):
                 "No valid round links for event {}".format(obj.name)
             )
 
-        # 2026+: only round 0 (opening elimination) is a non-bracket
-        # grid round. Pre-2026: rounds 0 and 1 are non-bracket grid rounds.
-        pre_bracket = 1 if int(year) >= 2026 else 2
+        # the results nav lists each grid (non-bracket) round, then a
+        # single entry for the bracket. The number of grid rounds varies
+        # by event (e.g. 2026 Pipe Masters has 3, most 2026 events have 1)
+        pre_bracket = len(round_ids) - 1
 
         # initialize all the internal rounds and heats
         kwargs = {"event": obj, "completed": False}
@@ -302,9 +303,8 @@ class Event(mixins.Updatable, db.Model):
     def _do_update(self):
         sorted_rounds = sorted(self.rounds, key=lambda round: round.id)
 
-        # 2026+: only round 0 is a non-bracket grid round.
-        # Pre-2026: rounds 0 and 1 are non-bracket grid rounds.
-        pre_bracket = 1 if int(self.year) >= 2026 else 2
+        # see Event.create: every nav round but the last is a grid round
+        pre_bracket = len(parsers.get_round_ids(self)) - 1
 
         for round_ in sorted_rounds[:pre_bracket]:
             if not round_.update():
