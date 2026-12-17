@@ -37,11 +37,36 @@ _ROUND_LABELS_2026_POST_CUT = [
 ]
 
 
+# 2026 Pipe Masters: 7 rounds, all head-to-head knockout. Lower seeds start
+# in Round 1, more seeds join in Rounds 2 and 3, and the top 8 seeds join in
+# the Round of 16. Points follow the pre-cut table per round (Round 3 is
+# treated like the Round of 32), scaled by 1.5 because Pipe Masters awards
+# 50% more points (e.g. Round 1 losers get 750 in the WSL rankings).
+_SCORE_BREAKDOWN_2026_PIPE = [
+    1.5 * i for i in [500, 1000, 1000, 3320, 4745, 6085, 7800, 10000]
+]
+_ROUND_LABELS_2026_PIPE = [
+    "Round 1",
+    "Round 2",
+    "Round 3",
+    "Round of 16",
+    "Quarterfinal",
+    "Semifinal",
+    "Final",
+]
+
+
 def _is_post_cut(year: int, num_rounds: int) -> bool:
     return int(year) >= 2026 and num_rounds == 5
 
 
+def _is_pipe_format(year: int, num_rounds: int) -> bool:
+    return int(year) >= 2026 and num_rounds == 7
+
+
 def _get_score_breakdown(year: int, num_rounds: int) -> typing.List[int]:
+    if _is_pipe_format(year, num_rounds):
+        return _SCORE_BREAKDOWN_2026_PIPE
     if _is_post_cut(year, num_rounds):
         return _SCORE_BREAKDOWN_2026_POST_CUT
     if int(year) >= 2026:
@@ -288,13 +313,18 @@ def _build_athlete_rows(
     rounds_data = []
     for n, round in enumerate(rounds):
         if is_2026:
-            if _is_post_cut(event.year, len(rounds)):
-                title = _ROUND_LABELS_2026_POST_CUT[n]
+            if _is_pipe_format(event.year, len(rounds)):
+                title = _ROUND_LABELS_2026_PIPE[n]
+                # Rounds 1-3 are knockout rounds feeding the Round of 16
+                is_elimination = round.number < 3
             else:
-                title = _ROUND_LABELS_2026[n]
-            # the opening round is a seeding/elimination round that
-            # feeds into the bracket proper
-            is_elimination = round.number == 0
+                if _is_post_cut(event.year, len(rounds)):
+                    title = _ROUND_LABELS_2026_POST_CUT[n]
+                else:
+                    title = _ROUND_LABELS_2026[n]
+                # the opening round is a seeding/elimination round that
+                # feeds into the bracket proper
+                is_elimination = round.number == 0
         else:
             title = "Round {}".format(n + 1)
             # pre-2026 events with more than 6 rounds open with seeding
