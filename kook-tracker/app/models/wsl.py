@@ -15,9 +15,31 @@ class HeatResult(db.Model):
 
     index = db.Column(db.Integer, primary_key=True)
     score = db.Column(db.Numeric(4, 2), default=None)
+    advanced = db.Column(db.Boolean, nullable=True)
 
     heat = db.relationship("Heat", back_populates="athletes")
     athlete = db.relationship("Athlete", back_populates="heats")
+
+    def did_advance(self, *, highest_only=False) -> bool:
+        """Prefer WSL's decision over the usual scoring rule for this round."""
+        if not self.heat.completed:
+            return False
+        if self.advanced is not None:
+            return self.advanced
+
+        # A head-to-head result may only mark one of the two surfers.
+        if len(self.heat.athletes) == 2:
+            for other in self.heat.athletes:
+                if other.advanced is not None:
+                    return not other.advanced
+
+        # Older results and some WSL pages only have scores.
+        if self.score is None:
+            return False
+        scores = [result.score or 0 for result in self.heat.athletes]
+        if highest_only:
+            return self.score == max(scores)
+        return self.score != min(scores)
 
 
 def _is_placeholder_athlete_name(athlete_name):
@@ -68,7 +90,7 @@ class Heat(mixins.Updatable, db.Model):
     def update_with_status_and_scores(self, status, scores):
         self.status = status
 
-        for index, (athlete_name, score) in enumerate(scores):
+        for index, (athlete_name, score, advanced) in enumerate(scores):
             # if we're being reported a placeholder athlete name,
             # then make sure that the heat hasn't started yet. If it has,
             # we need to investigate
@@ -123,10 +145,9 @@ class Heat(mixins.Updatable, db.Model):
             # first case: this heat result hasn't been created yet
             # instantiate it and add it to our session
             if heat_result is None:
-                heat_result = HeatResult(
-                    heat=self, index=index, athlete=athlete
-                )
+                heat_result = HeatResult(index=index)
                 self.athletes.append(heat_result)
+                heat_result.athlete = athlete
             else:
                 # second case: the heat has been created but the athlete
                 # being used to instantiate is being updated
@@ -150,6 +171,7 @@ class Heat(mixins.Updatable, db.Model):
 
             # update the heat result score
             heat_result.score = score
+            heat_result.advanced = advanced if status == 2 else None
         self.completed = status == 2
 
 
