@@ -205,7 +205,7 @@ def season(year: int) -> str:
 
 @app.template_filter("points")
 def _format_points(value):
-    """Show points as whole numbers unless they have a fraction (e.g. 7117.5)."""
+    """Show whole points as integers and keep fractions (e.g. 7117.5)."""
     if not isinstance(value, (int, float)):
         return value
     if float(value).is_integer():
@@ -343,7 +343,6 @@ def _build_athlete_rows(
 
         heats_data = []
         for h, heat in enumerate(round.sorted_heats):
-            scores = [result.score or 0 for result in heat.athletes]
             surfers = []
             for result in heat.athletes:
                 name = result.athlete.name
@@ -352,12 +351,9 @@ def _build_athlete_rows(
                 # drafted this surfer for this event
                 kook = _find_kook_for_athlete(name, event, kooks)
 
-                # decide whether this surfer advanced out of the heat
-                winner = heat.completed
-                if round.number < 2 and len(rounds) > 6:
-                    winner &= result.score != min(scores)
-                else:
-                    winner &= result.score == max(scores)
+                winner = result.did_advance(
+                    highest_only=not (round.number < 2 and len(rounds) > 6)
+                )
 
                 surfers.append(
                     {
@@ -428,16 +424,7 @@ def _compute_athlete_event_score(
             return 0, max_result, False
         return score_breakdown[offset], max_result, False
 
-    # decide if the athlete "won" this heat
-    # based on whether it has completed and
-    # if they have the worst score or not
-    if max_result.heat.completed:
-        scores = [i.score or 0 for i in max_result.heat.athletes]
-        scores = list(map(float, scores))
-        score = float(max_result.score)
-        winner = score != min(scores)
-    else:
-        winner = False
+    winner = max_result.did_advance()
 
     # winners will always get an extra score index
     # from wherever their last round was

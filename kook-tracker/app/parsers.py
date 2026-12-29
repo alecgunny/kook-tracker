@@ -347,36 +347,56 @@ def get_heat_status(heat_div):
         return 1
 
 
-def get_heat_data(round_url, heat_id):
-    heat_div = find_heat_divs(round_url, heat_id)
-    status = get_heat_status(heat_div)
+def _get_advancement(classes) -> bool | None:
+    """Read the result for this athlete, if WSL supplied one."""
+    if "hot-heat-athlete--eliminated" in classes:
+        return False
+    if "hot-heat-athlete--advance-winner" in classes:
+        return True
+    if "hot-heat-athlete--waves-0" in classes:
+        return False
+    return None
 
-    # next get athlete names and scores
-    athlete_divs = heat_div.find_all(
-        "div", class_="hot-heat-athlete__name--full"
-    )
 
-    scores = []
-    for div in athlete_divs:
-        athlete_name = div.text
-        names = athlete_name.split()
-        athlete_name = names[0][0] + ". " + names[-1]
-        score = div.find_next_sibling(
-            "div", class_="hot-heat-athlete__score"
-        ).text
+def _parse_heat(heat, *, full_names=False):
+    status = get_heat_status(heat)
+    name_class = "hot-heat-athlete__name"
+    if full_names:
+        name_class += "--full"
+    names = heat.find_all("div", class_=name_class)
+    score_class = "hot-heat-athlete__score"
+    scores = heat.find_all("div", class_=score_class)
 
-        # if score isn't a number, that's either because
-        # the heat hasn't started or it has but the
-        # athlete hasn't taken a wave yet. To differentiate
-        # these, we'll use None for the former case and 0
-        # for the latter and use status to decide which one to use
+    results = []
+    for index, name_div in enumerate(names):
+        name = name_div.text
+        if full_names:
+            parts = name.split()
+            name = parts[0][0] + ". " + parts[-1]
+
+        # Keep each score with its athlete even if a DQ has no score.
+        athlete = name_div.find_parent("div", class_="hot-heat-athlete")
+        if athlete is not None:
+            score_div = athlete.find("div", class_=score_class)
+            advanced = _get_advancement(athlete["class"])
+        else:
+            # Older layouts list names and scores without an athlete div.
+            score_div = scores[index] if index < len(scores) else None
+            advanced = None
+
         try:
-            score = round(float(score), 2)
+            score = float(score_div.text if score_div else "")
+            if full_names:
+                score = round(score, 2)
         except ValueError:
+            # No waves yet is different from a heat that hasn't started.
             score = None if status == 0 else 0
+        results.append((name, score, advanced))
+    return status, results
 
-        scores.append((athlete_name, score))
-    return status, scores
+
+def get_heat_data(round_url, heat_id):
+    return _parse_heat(find_heat_divs(round_url, heat_id), full_names=True)
 
 
 def parse_bracket(round_url):
@@ -412,17 +432,6 @@ def parse_bracket(round_url):
 
         rnum = int(heat.get("data-round-number", min_round_number))
         round_id = base_round_id + (rnum - min_round_number)
-        status = get_heat_status(heat)
-
-        results = []
-        names = heat.find_all("div", class_="hot-heat-athlete__name")
-        scores = heat.find_all("div", class_="hot-heat-athlete__score")
-        for name, score in zip(names, scores):
-            try:
-                score = float(score.text)
-            except ValueError:
-                score = None if not status else 0
-            results.append((name.text, score))
-        rounds[round_id][heat_id] = (status, results)
+        rounds[round_id][heat_id] = _parse_heat(heat)
 
     return rounds
